@@ -1,5 +1,5 @@
 /* Carte Rando Pro : ouverture de l'appli sans réseau. */
-const V = '40.1.0', CACHE = 'rando-' + V;
+const V = '40.2.0', CACHE = 'rando-' + V;
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll([new Request('./', { cache: 'reload' }), new Request('index.html', { cache: 'reload' })]).then(() => c.add('icon-180.png').catch(() => {}))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('rando-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
