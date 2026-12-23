@@ -79,6 +79,7 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 #hud .stale b { color: var(--orange); }
 #offpill { border-radius: 12px; padding: 5px 11px; font-size: 13px; font-weight: 600; }
 #legend { border-radius: 12px; padding: 7px 7px; font-size: 11px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 46px; font-variant-numeric: tabular-nums; }
+#geopill { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; color: var(--label2); transition: transform .12s ease-out; } #geopill:active { transform: scale(.95); }
 #leg-bar { width: 8px; height: 58px; border-radius: 4px; }
 
 #bar { position: absolute; z-index: 5; left: calc(var(--sl) + 12px); right: calc(var(--sr) + 12px); bottom: calc(max(var(--sb) - 8px, 0px) + 34px); display: flex; gap: 10px; max-width: 460px; }
@@ -116,7 +117,7 @@ h2 { flex: 1; margin: 0; font-size: 21px; line-height: 1.2; font-weight: 700; le
 #sheet-body.locked { overflow: hidden; }
 
 h3 { font-size: 13px; font-weight: 600; color: var(--label2); margin: 20px 4px 7px; letter-spacing: .002em; }
-h3:first-child { margin-top: 4px; }
+h3:first-child { margin-top: 4px; } #geo-list h3:first-child { margin-top: 14px; }
 .card { background: var(--cell); border-radius: 14px; overflow: hidden; }
 .row { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 8px 14px; width: 100%; text-align: left; position: relative; }
 .row + .row::before { content: ""; position: absolute; top: 0; right: 0; left: 14px; border-top: .5px solid var(--sep); }
@@ -178,6 +179,13 @@ button.row:active { background: var(--fill); }
 .brgm { width: 100%; height: 220px; border: 0; background: #fff; border-radius: 12px; }
 .sel { -webkit-user-select: text; user-select: text; }
 
+/* ---- Légende géologique ---- */
+.greek { display: flex; gap: 5px; margin-top: 8px; }
+.greek button { flex: 1; min-width: 0; height: 42px; border-radius: 9px; background: var(--fill); font-size: 19px; display: grid; place-items: center; } .greek button:active { background: var(--label3); }
+.greek svg { width: 18px; }
+.sw-geo { flex: none; align-self: flex-start; margin-top: 2px; min-width: 46px; height: 30px; padding: 0 5px; border-radius: 7px; display: grid; place-items: center; font-style: normal; font-size: 14px; font-weight: 600; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.25); }
+.geo-row b { font-weight: 600; } .geo-row .here { color: var(--label); font-weight: 500; margin-top: 3px; }
+
 /* ---- Sélection de zone ---- */
 #zone { position: absolute; inset: 0; z-index: 8; pointer-events: none; overflow: hidden; }
 .zone-box { position: absolute; border: 2px solid #fff; border-radius: 6px; box-shadow: 0 0 0 9999px rgba(0,0,0,.36), 0 0 0 .5px rgba(0,0,0,.4); }
@@ -188,11 +196,14 @@ button.row:active { background: var(--fill); }
 .zoning #controls, .zoning #topleft, .zoning #bar, .zoning #hint, .measuring #bar, .measuring #hint { visibility: hidden; }
 
 @media (min-width: 820px) {
-  #sheet { left: calc(var(--sl) + 12px); right: auto; width: 384px; bottom: 28px; border-radius: 20px; max-height: calc(100% - 56px); overflow: hidden; }
+  /* Sur ordinateur, tout s'ouvre à côté des boutons, à droite */
+  #sheet { left: auto; right: calc(var(--sr) + 70px); width: 384px; bottom: 28px; border-radius: 20px; max-height: calc(100% - 40px); overflow: hidden; }
   #sheet::after { display: none; }
-  #credit { left: 410px; text-align: right; }
+  #bar { left: auto; right: calc(var(--sr) + 70px); width: 384px; }
+  #credit { right: 480px; }
+  .maplibregl-ctrl-bottom-left { bottom: 34px; }
 }
-@media (max-height: 480px) and (max-width: 819px) { #sheet { left: calc(var(--sl) + 12px); right: auto; width: 380px; } #leg-bar { height: 30px; } }
+@media (max-height: 480px) and (max-width: 819px) { #sheet { left: auto; right: calc(var(--sr) + 70px); width: 380px; } #leg-bar { height: 30px; } }
 @media (prefers-reduced-motion: reduce) { #pop3d, #toast { animation-name: fade; } .round:active, .btn:active, #b-search:active { transform: none; } }
 @keyframes fade { from { opacity: 0; } }
 </style>
@@ -216,6 +227,7 @@ button.row:active { background: var(--fill); }
   <symbol id="i-grip" viewBox="0 0 24 24"><path d="M5 8.5h14M5 12h14M5 15.5h14"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.2"/></symbol>
   <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h9.5a5.5 5.5 0 0 1 0 11H8"/></symbol>
+  <symbol id="i-geo" viewBox="0 0 24 24"><path d="M3 8c3-3 6 2 9 0s6-3 9 0M3 13c3-3 6 2 9 0s6-3 9 0M3 18c3-3 6 2 9 0s6-3 9 0"/></symbol>
   <symbol id="i-full" viewBox="0 0 24 24"><path d="M14.5 4H20v5.5M9.5 20H4v-5.5M20 4l-6.5 6.5M4 20l6.5-6.5"/></symbol>
 </defs></svg>
 
@@ -229,6 +241,7 @@ button.row:active { background: var(--fill); }
   <div id="hud" class="glass" hidden></div>
   <div id="offpill" class="glass" hidden>Hors réseau</div>
   <button id="legend" class="glass" aria-label="Échelle du relief"><span id="leg-max"></span><i id="leg-bar"></i><span id="leg-min"></span></button>
+  <button id="geopill" class="glass" aria-label="Légende géologique"><svg><use href="#i-geo"/></svg></button>
 </div>
 
 <div id="controls">
@@ -330,6 +343,7 @@ const SRC = {
   dem:    { max: 13, url: 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png', offline: true, avg: 95 },
   macro:  { max: 14, url: 'https://tiles.macrostrat.org/carto/{z}/{x}/{y}.png', offline: true, offMax: 12, avg: 60 },
   esri:   { max: 17, url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}' },
+  macrocut: { max: 14, from: 'macro' },                              // géologie mondiale évidée là où la carte BRGM est disponible
   names:  { max: 16, url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}' },
   trails: { max: 17, url: 'https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png' },
   brgm:   { max: 16, url: 'https://geoservices.brgm.fr/geologie?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=GEOLOGIE&STYLES=&FORMAT=image/png&TRANSPARENT=true&HEIGHT=256&WIDTH=256&SRS=EPSG:3857&BBOX={bbox}' },
@@ -338,6 +352,8 @@ const SRC = {
   water:   { max: 17, from: 'topo' },
   contour: { max: 16, from: 'dem' }
 };
+const FRANCE = [[-5.3, 41.2, 9.8, 51.2], [-61.9, 14.3, -60.7, 16.6], [-54.7, 2, -51.5, 6], [55.1, -21.5, 55.9, -20.8], [44.9, -13.1, 45.4, -12.6]];
+const inFrance = b => FRANCE.some(f => b[0] < f[2] && b[2] > f[0] && b[1] < f[3] && b[3] > f[1]);
 const OFF_MINZ = 8;
 const offMax = (src, maxZ) => Math.min(maxZ, SRC[src].offMax || SRC[src].max);
 
@@ -360,6 +376,7 @@ function tileRange(bbox, z) {
   const n = 2 ** z, c = v => Math.max(0, Math.min(n - 1, Math.floor(v * n)));
   return { x0: c(mx(bbox[0])), x1: c(mx(bbox[2]) - 1e-12), y0: c(my(bbox[3])), y1: c(my(bbox[1]) - 1e-12) };
 }
+const tileBox = (z, x, y) => { const n = 2 ** z; return [invX(x / n), invY((y + 1) / n), invX((x + 1) / n), invY(y / n)]; };
 function zoneHas(zone, src, z, x, y) {
   if (!zone.srcs.includes(src) || z < OFF_MINZ || z > offMax(src, zone.maxZ)) return false;
   const r = tileRange(zone.bbox, z);
@@ -570,9 +587,28 @@ async function tile({ src, z, x, y }, signal) {
     if (src === 'lines') { const o = await contourTile(z, x, y, signal); if (o) return toBitmap(o); }
     throw 0;
   }
+  if (src === 'brgm') { const c = await brgmTile(z, x, y, signal); if (!c) throw 0; return c.transferToImageBitmap(); }
+  if (src === 'macrocut') {
+    const t = await withParents('macro', z, x, y, signal); if (!t) throw 0;
+    if (t.d) return toBitmap(await pixelsOf(t));
+    const hole = isOffline() ? null : await Promise.race([brgmTile(z, x, y, signal), wait(6000)]), im = await decode(t.b), c = new OffscreenCanvas(im.width, im.height), g = c.getContext('2d');
+    g.drawImage(im, 0, 0); im.close();
+    if (hole) { g.globalCompositeOperation = 'destination-out'; g.drawImage(hole, 0, 0, c.width, c.height); }
+    return c.transferToImageBitmap();
+  }
   const t = await withParents(src, z, x, y, signal);
   if (!t) throw 0;
   return t.d ? toBitmap(await pixelsOf(t)) : t.b.slice(0);
+}
+// Carte BRGM : jamais demandée hors de France, et le blanc du papier devient transparent
+async function brgmTile(z, x, y, signal) {
+  const c = new OffscreenCanvas(256, 256), g = c.getContext('2d');
+  if (!inFrance(tileBox(z, x, y))) return c;
+  const t = await withParents('brgm', z, x, y, signal); if (!t) return null;
+  const id = await pixelsOf(t), o = new ImageData(new Uint8ClampedArray(id.data), 256, 256), d = o.data;
+  for (let j = 0; j < d.length; j += 4) if (d[j] > 251 && d[j + 1] > 251 && d[j + 2] > 251) d[j + 3] = 0;
+  g.putImageData(o, 0, 0);
+  return c;
 }
 async function localPlan(z, x, y) {
   for (let d = 0; d <= 6 && z - d >= OFF_MINZ; d++) {
@@ -1175,6 +1211,7 @@ const SRC = {
   dem:    { max: 13, url: 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png', offline: true, avg: 95 },
   macro:  { max: 14, url: 'https://tiles.macrostrat.org/carto/{z}/{x}/{y}.png', offline: true, offMax: 12, avg: 60 },
   esri:   { max: 17, url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}' },
+  macrocut: { max: 14, from: 'macro' },                              // géologie mondiale évidée là où la carte BRGM est disponible
   names:  { max: 16, url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}' },
   trails: { max: 17, url: 'https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png' },
   brgm:   { max: 16, url: 'https://geoservices.brgm.fr/geologie?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=GEOLOGIE&STYLES=&FORMAT=image/png&TRANSPARENT=true&HEIGHT=256&WIDTH=256&SRS=EPSG:3857&BBOX={bbox}' },
@@ -1183,6 +1220,8 @@ const SRC = {
   water:   { max: 17, from: 'topo' },
   contour: { max: 16, from: 'dem' }
 };
+const FRANCE = [[-5.3, 41.2, 9.8, 51.2], [-61.9, 14.3, -60.7, 16.6], [-54.7, 2, -51.5, 6], [55.1, -21.5, 55.9, -20.8], [44.9, -13.1, 45.4, -12.6]];
+const inFrance = b => FRANCE.some(f => b[0] < f[2] && b[2] > f[0] && b[1] < f[3] && b[3] > f[1]);
 const OFF_MINZ = 8;
 const offMax = (src, maxZ) => Math.min(maxZ, SRC[src].offMax || SRC[src].max);
 
@@ -1205,6 +1244,7 @@ function tileRange(bbox, z) {
   const n = 2 ** z, c = v => Math.max(0, Math.min(n - 1, Math.floor(v * n)));
   return { x0: c(mx(bbox[0])), x1: c(mx(bbox[2]) - 1e-12), y0: c(my(bbox[3])), y1: c(my(bbox[1]) - 1e-12) };
 }
+const tileBox = (z, x, y) => { const n = 2 ** z; return [invX(x / n), invY((y + 1) / n), invX((x + 1) / n), invY(y / n)]; };
 function zoneHas(zone, src, z, x, y) {
   if (!zone.srcs.includes(src) || z < OFF_MINZ || z > offMax(src, zone.maxZ)) return false;
   const r = tileRange(zone.bbox, z);
@@ -1227,8 +1267,180 @@ function rampColor(t, colors, min) {
   return [0, 1, 2].map(i => { let v = a[i] + (b[i] - a[i]) * q; v += (255 - v) * frost; return Math.min(255, Math.round(v * br)); });
 }
 </script>
+<script>/* Légende géologique : décodage des notations, roches, lecture selon le secteur.
+   Étages, notations 1/50 000 et âges : charte chronostratigraphique du BRGM (2006). Notations au millionième : légende BRGM. */
+const GEO = (() => {
+  const strip = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  // système : [nom, couleur, âge du sommet, [[étage, âge de la base], du plus ancien au plus récent], base]
+  const SYS = {
+    b: ['Briovérien (Protérozoïque)', '#f29ac0', 542, [['Briovérien inférieur', 610], ['Briovérien supérieur', 570]]],
+    k: ['Cambrien', '#3d8f6d', 488.3, [['Cambrien inférieur (Tommotien)', 534.6], ['Cambrien inférieur (Atdabanien)', 521], ['Cambrien inférieur (Lénien)', 517], ['Cambrien moyen (Acadien)', 510], ['Cambrien supérieur (Potsdamien)', 499]]],
+    o: ['Ordovicien', '#7f8a34', 443.7, [['Trémadocien', 488.3], ['Arénigien', 478.6], ['Llanvirnien', 471.8], ['Llandeilien', 468.1], ['Caradocien', 460.9], ['Ashgillien', 450]]],
+    s: ['Silurien', '#36a0a0', 416, [['Llandovérien', 443.7], ['Wenlockien', 428.2], ['Ludlowien', 422.9], ['Pridolien', 418.7]]],
+    d: ['Dévonien', '#c26a12', 359.2, [['Lochkovien', 416], ['Praguien', 411.2], ['Emsien', 407], ['Eifélien', 397.5], ['Givétien', 391.8], ['Frasnien', 385.3], ['Famennien', 374.5]]],
+    h: ['Carbonifère', '#8f9c7c', 299, [['Tournaisien', 359.2], ['Viséen', 345.3], ['Namurien', 326.4], ['Westphalien', 313], ['Stéphanien', 304]]],
+    r: ['Permien', '#5f9a9b', 251, [['Autunien', 299], ['Saxonien', 284], ['Thuringien', 270.6]]],
+    t: ['Trias', '#c05aa0', 199.6, [['Indusien', 251], ['Olénékien', 249.7], ['Anisien', 245], ['Ladinien', 237], ['Carnien', 228], ['Norien', 216.5], ['Rhétien', 203.6]]],
+    l: ['Jurassique inférieur (Lias)', '#0090d8', 175.6, [['Hettangien', 199.6], ['Sinémurien', 196.5], ['Pliensbachien', 189.6], ['Toarcien', 183]]],
+    j: ['Jurassique moyen et supérieur', '#58b8e0', 145.5, [['Aalénien', 175.6], ['Bajocien', 171.6], ['Bathonien', 167.7], ['Callovien', 164.7], ['Oxfordien', 161.2], ['Kimméridgien', 155], ['Tithonien', 150.8]]],
+    n: ['Crétacé inférieur', '#69a83c', 99.6, [['Berriasien', 145.5], ['Valanginien', 140.2], ['Hauterivien', 136.4], ['Barrémien', 130], ['Aptien', 125], ['Albien', 112]]],
+    c: ['Crétacé supérieur', '#a3cc7e', 65.5, [['Cénomanien', 99.6], ['Turonien', 93.5], ['Coniacien', 89.3], ['Santonien', 85.8], ['Campanien', 83.5], ['Maastrichtien', 70.6]]],
+    e: ['Paléocène et Éocène', '#f8bd45', 33.9, [['Danien', 65.5], ['Sélandien', 61.7], ['Thanétien', 58.7], ['Yprésien', 55.8], ['Lutétien', 48.6], ['Bartonien', 40.4], ['Priabonien', 37.2]]],
+    g: ['Oligocène', '#fdf02b', 23.03, [['Rupélien (Stampien)', 33.9], ['Chattien', 28.4]]],
+    m: ['Miocène', '#fdf59a', 5.33, [['Aquitanien', 23.03], ['Burdigalien', 20.43], ['Langhien', 15.97], ['Serravallien', 13.65], ['Tortonien', 11.6], ['Messinien', 7.25]]],
+    p: ['Pliocène', '#f8c998', 1.8, [['Zancléen', 5.33], ['Plaisancien', 3.6], ['Gélasien', 2.59]]],
+    q: ['Quaternaire', '#d5f3e4', 0, [['Pléistocène inférieur', 1.8], ['Pléistocène moyen', 0.78], ['Pléistocène supérieur', 0.126], ['Holocène', 0.0118]]]
+  };
+  const ORDER = Object.keys(SYS);
+  // Carte au millionième : mêmes lettres, chiffres différents
+  const MILL = {
+    q1: ['Pléistocène inférieur', .78, 1.8], q2: ['Pléistocène moyen et supérieur', .0118, .78], q3: ['Holocène', 0, .0118], e1: ['Paléocène et Éocène inférieur', 48.6, 65.5], e2: ['Éocène moyen et supérieur', 33.9, 48.6],
+    c1: ['Crétacé inférieur', 99.6, 145.5], c2: ['Crétacé supérieur', 65.5, 99.6], j1: ['Jurassique inférieur', 175.6, 199.6], j2: ['Jurassique moyen', 161.2, 175.6], j3: ['Jurassique supérieur', 145.5, 161.2],
+    t1: ['Trias inférieur', 245, 251], t2: ['Trias moyen', 228, 245], t3: ['Trias supérieur', 199.6, 228], h1: ['Tournaisien et Viséen inférieur', 335, 359], h2: ['Viséen supérieur, Namurien et Westphalien', 304, 335], h3: ['Stéphanien', 299, 304],
+    d1: ['Dévonien inférieur', 397.5, 416], d2: ['Dévonien moyen et supérieur', 359, 397.5], o1: ['Ordovicien inférieur et moyen', 461, 488], o2: ['Ordovicien supérieur', 443.7, 461], c: ['Crétacé', 65.5, 145.5], j: ['Jurassique', 145.5, 199.6]
+  };
+  const INTL = { q: ['Quaternaire', 0, 2.6], n: ['Néogène', 2.6, 23], e: ['Paléogène', 23, 66], pg: ['Paléogène', 23, 66], k: ['Crétacé', 66, 145], j: ['Jurassique', 145, 201], t: ['Trias', 201, 252], tr: ['Trias', 201, 252], p: ['Permien', 252, 299], c: ['Carbonifère', 299, 359], d: ['Dévonien', 359, 419], s: ['Silurien', 419, 443], o: ['Ordovicien', 443, 485], cm: ['Cambrien', 485, 539], ar: ['Archéen', 2500, 4000], pt: ['Protérozoïque', 539, 2500] };
+  const NAMED = [['Buntsandstein (grès bigarré)', 't', 1, 2], ['Muschelkalk', 't', 3, 5], ['Keuper', 't', 6, 7], ['Lias', 'l', 1, 4], ['Dogger', 'j', 1, 4], ['Malm', 'j', 5, 7], ['Jurassique moyen', 'j', 1, 4], ['Jurassique supérieur', 'j', 5, 7], ['Néocomien', 'n', 1, 3], ['Sénonien', 'c', 3, 6], ['Urgonien (faciès)', 'n', 4, 5], ['Paléocène', 'e', 1, 3], ['Éocène', 'e', 4, 7], ['Dinantien', 'h', 1, 2], ['Silésien', 'h', 3, 5], ['Pléistocène', 'q', 1, 3], ['Trias inférieur', 't', 1, 2], ['Trias moyen', 't', 3, 4], ['Trias supérieur', 't', 5, 7]];
+
+  // roche : [nom, symbole, mot-clé grec, anglais (Macrostrat), description, sûr = notation vérifiée dans une source]
+  const ROCKS = [
+    ['Basalte', 'β', 'beta', /basalt|basanit|tephrit|hawaiit/i, 'Lave sombre et fluide, volcanique.', 1, '#4b3a9b'],
+    ['Granite', 'γ', 'gamma', /granit(?!ic gneiss)|leucogranit|monzogranit/i, 'Roche plutonique claire à gros grains : quartz, feldspaths, mica.', 1, '#e8463c'],
+    ['Andésite', 'α', 'alpha', /andesit/i, 'Lave grise intermédiaire, souvent en dômes.', 1, '#7b8f4a'],
+    ['Rhyolite', 'ρ', 'rho', /rhyolit|ignimbrit/i, 'Lave claire riche en silice.', 1, '#ee9a78'],
+    ['Trachyte', 'τ', 'tau', /trachyt/i, 'Lave claire, rugueuse (dômite du Puy de Dôme).', 1, '#f0c37e'],
+    ['Diorite', 'η', 'eta', /diorit(?!e gneiss)/i, 'Roche plutonique intermédiaire, blanche et noire.', 1, '#b9543f'],
+    ['Gabbro', 'θ', 'theta', /gabbro/i, 'Roche plutonique sombre, équivalent grenu du basalte.', 1, '#35714a'],
+    ['Péridotite', 'π', 'pi', /peridotit|dunit|lherzolit|harzburgit|ultramafi/i, 'Roche verte du manteau.', 1, '#1f8a48'],
+    ['Micaschiste', 'ξ', 'xi ksi', /mica ?schist|schist/i, 'Roche métamorphique feuilletée, brillante, riche en micas.', 1, '#c9a4c4'],
+    ['Gneiss', 'ζ', 'zeta dzeta', /gneiss/i, 'Roche métamorphique à lits clairs et sombres.', 1, '#e8a0a0'],
+    ['Amphibolite', 'δ', 'delta', /amphibolit/i, 'Roche métamorphique vert sombre, issue de basaltes ou gabbros.', 0, '#4c7a52'],
+    ['Dolérite', 'ε', 'epsilon', /dolerit|diabase/i, 'Roche de filon sombre, à grains fins.', 0, '#3e5c4a'],
+    ['Leptynite', 'λ', 'lambda', /leptynit|leptit/i, 'Gneiss très clair, à grains fins.', 0, '#f2c0a8'],
+    ['Phonolite', 'φ', 'phi', /phonolit/i, 'Lave gris-vert qui se débite en dalles sonores.', 0, '#b7c98a'],
+    ['Ophite', 'ω', 'omega', /ophit/i, 'Dolérite verte du Trias pyrénéen.', 0, '#4c8c6a'],
+    ['Serpentinite', 'σ', 'sigma', /serpentin/i, 'Péridotite altérée, verte et lisse.', 0, '#2f9e6b'],
+    ['Microgranite', 'μγ', 'mu', /microgranit|porphyr/i, 'Granite à grains fins, en filons. Le préfixe μ signale un grain fin.', 0, '#f07a5c'],
+    ['Migmatite', 'M', '', /migmatit/i, 'Gneiss partiellement fondu.', 0, '#e58a8a'],
+    ['Granodiorite', 'γ', '', /granodiorit|tonalit/i, 'Proche du granite, plus sombre.', 0, '#e06050'],
+    ['Syénite', '', '', /syenit/i, 'Roche plutonique sans quartz.', 0, '#e07b8a'], ['Dacite', '', '', /dacit/i, 'Lave claire, entre andésite et rhyolite.', 0, '#d8a27a'],
+    ['Quartzite', '', '', /quartzit/i, 'Grès recristallisé, très dur.', 0, '#efe3b0'], ['Marbre', '', '', /marble/i, 'Calcaire métamorphisé.', 0, '#dfe6ee'], ['Phyllade', '', '', /phyllit|slate/i, 'Schiste fin et luisant, ardoise.', 0, '#a9a4b8'],
+    ['Calcaire', '', '', /limestone|calcaren|carbonate(?! sed)|\blime\b|calcaire/i, 'Roche sédimentaire à carbonate de calcium.', 0, '#7fc1e8'], ['Dolomie', '', '', /dolomi|dolost/i, 'Proche du calcaire, riche en magnésium.', 0, '#8ab4e0'], ['Craie', '', '', /chalk/i, 'Calcaire tendre et blanc.', 0, '#cfe8b8'],
+    ['Marne', '', '', /\bmarl/i, 'Mélange d’argile et de calcaire, tendre.', 0, '#b9d2c0'], ['Grès', '', '', /sandstone|arenit|arkos|greywack|graywack|molass/i, 'Sable cimenté.', 0, '#f0d38a'], ['Argilite et schiste', '', '', /shale|mudstone|claystone|pelit|argillit/i, 'Argile durcie.', 0, '#b3b7a8'],
+    ['Siltite', '', '', /siltstone/i, 'Roche à grain très fin.', 0, '#cbbf9a'], ['Conglomérat', '', '', /conglomerat|breccia/i, 'Galets ou blocs cimentés.', 0, '#e3b27a'], ['Gypse', '', '', /gypsum|evaporit|anhydrit/i, 'Roche d’évaporation, tendre et soluble.', 0, '#f3d5ea'], ['Sel', '', '', /\bsalt\b|halit/i, 'Roche d’évaporation.', 0, '#f6e4f0'],
+    ['Flysch', '', '', /flysch|turbidit/i, 'Alternance de grès et de schistes déposés en mer profonde.', 0, '#a8b98a'], ['Radiolarite', '', '', /chert|radiolar/i, 'Roche siliceuse marine.', 0, '#b06a5a'], ['Charbon', '', '', /\bcoal|lignit/i, 'Roche organique.', 0, '#555'],
+    ['Alluvions', 'F', '', /alluvi/i, 'Dépôts de rivière : galets, sables, limons.', 1, '#e9f3ee'], ['Moraines', 'G', '', /moraine|\btill\b|glacial/i, 'Dépôts glaciaires.', 1, '#cfe3f3'], ['Sable', '', '', /\bsand\b/i, 'Dépôt meuble.', 0, '#f8ecb0'], ['Graviers', '', '', /gravel/i, 'Dépôt meuble.', 0, '#ead9a8'], ['Argile', '', '', /\bclay\b/i, 'Dépôt fin et imperméable.', 0, '#c7c0a5'], ['Lœss', '', '', /loess/i, 'Limon déposé par le vent.', 0, '#f4e6c0'],
+    ['Roche volcanique', '', '', /volcanic|\btuff|pyroclast|lava/i, 'Lave ou projections.', 0, '#8a78c0'], ['Roche métamorphique', '', '', /metamorph/i, 'Roche transformée en profondeur.', 0, '#d3a0c0'], ['Roche plutonique', '', '', /pluton|intrusive/i, 'Magma refroidi en profondeur.', 0, '#e8685a']
+  ];
+  // Formations superficielles (majuscules)
+  const SURF = { F: ['Alluvions', 'Dépôts de rivière', 1], G: ['Dépôts glaciaires', 'Moraines', 1], LP: ['Limons des plateaux', 'Dépôts de vent, proches du lœss', 1], E: ['Éboulis', 'Blocs au pied des pentes', 0], C: ['Colluvions', 'Dépôts de bas de pente', 0], J: ['Cônes de déjection', 'Dépôts de torrent', 0], T: ['Tourbe', 'Dépôt de zone humide', 0], R: ['Altérites', 'Roche décomposée sur place', 0], X: ['Remblais', 'Dépôt d’origine humaine', 0], D: ['Dunes', 'Sable déposé par le vent', 0], U: ['Tufs et travertins', 'Calcaire déposé par des sources', 0], OE: ['Lœss', 'Limon déposé par le vent', 0], FG: ['Alluvions fluvioglaciaires', 'Déposées par l’eau de fonte des glaciers', 0] };
+  const SURF_AGE = { z: 'les plus récentes, en général le fond de vallée', y: 'récentes, basse terrasse en général', x: 'anciennes, moyenne terrasse en général', w: 'plus anciennes, haute terrasse en général', v: 'très anciennes', u: 'très anciennes' };
+
+  // ---- Secteurs (découpage volontairement grossier) et roches typiques ----
+  const REGIONS = { corse: 'en Corse', jura: 'dans le Jura', alpes: 'dans les Alpes', est: 'dans l’Est', pyr: 'dans les Pyrénées', prov: 'en Provence et Languedoc', mc: 'dans le Massif central', aqui: 'en Aquitaine', armo: 'dans le Massif armoricain', paris: 'dans le Bassin parisien' };
+  const FR = [[2.5,51.1],[1.55,50.9],[1.4,50.1],[.1,49.75],[-1.2,49.7],[-2,49.75],[-1.7,48.7],[-3,48.95],[-4.9,48.7],[-4.9,47.9],[-2.9,47.2],[-2.2,46.9],[-1.3,46],[-1.3,44.5],[-1.8,43.35],[-1.4,43],[0,42.65],[.7,42.7],[1.7,42.45],[3.2,42.4],[3.1,43.1],[4.1,43.45],[5,43.25],[6.2,42.9],[7.55,43.7],[7.65,44.15],[6.9,44.35],[7,44.7],[6.65,45.1],[7.15,45.4],[6.8,45.75],[7.05,45.95],[6.8,46.4],[6.15,46.15],[6.1,46.5],[7,47.35],[7.6,47.55],[7.6,48.1],[8.25,49],[6.4,49.5],[5.8,49.6],[4.9,50.1],[4.1,50.1],[3.2,50.75]];
+  const inFR = (x, y) => { if (x > 8.4 && x < 9.7 && y > 41.3 && y < 43.1) return true; let r = false; for (let i = 0, j = FR.length - 1; i < FR.length; j = i++) { const [a, b] = FR[i], [c, d] = FR[j]; if ((b > y) !== (d > y) && x < (c - a) * (y - b) / (d - b) + a) r = !r; } return r; };
+  const region = (lng, lat) => {
+    if (!inFR(lng, lat)) return null;
+    if (lng > 8.4 && lat < 43.2) return 'corse';
+    if (lat > 46.1 && lat < 47.5 && lng > 5.3 && lng < 6.35) return 'jura'; if (lat >= 43.8 && lat < 46.6 && lng > 5.6) return 'alpes'; if (lat >= 46.6 && lng > 5.3) return lat < 47.45 && lng < 7.1 ? 'jura' : 'est';
+    if (lat < 43.3 && lng < 3) return 'pyr'; if (lat < 44.2 && lng >= 3) return 'prov'; if (lat < 46.8 && lat >= 43.6 && lng > 1.6 && lng <= 5) return 'mc';
+    if (lat < 46 && lng <= 1.6) return 'aqui'; if (lat < 46 ) return 'prov'; if (lng < -0.2) return 'armo'; return 'paris';
+  };
+  const TYPICAL = {
+    q: { '*': 'alluvions, limons, éboulis', alpes: 'moraines, alluvions, éboulis', mc: 'alluvions, coulées et projections volcaniques' }, p: { '*': 'sables, graviers, argiles', prov: 'marnes bleues, sables jaunes', mc: 'sables, coulées volcaniques' },
+    m: { '*': 'sables, faluns, calcaires lacustres', alpes: 'molasse (grès tendre), conglomérats', jura: 'molasse, conglomérats', prov: 'molasse calcaire, marnes', aqui: 'molasse, calcaires, faluns', mc: 'sables, coulées volcaniques' },
+    g: { '*': 'sables et grès de Fontainebleau, marnes, calcaires', alpes: 'grès, molasse, flysch', mc: 'marnes et calcaires de Limagne', aqui: 'molasse, calcaire à astéries', est: 'marnes, conglomérats, sel', prov: 'marnes, calcaires lacustres' },
+    e: { '*': 'calcaire grossier, sables, argiles, gypse', alpes: 'calcaires à nummulites, flysch', pyr: 'calcaires, marnes, poudingues', prov: 'calcaires lacustres, marnes', mc: 'argiles et sables', aqui: 'molasse, calcaires, sables', corse: 'flysch, grès, conglomérats' },
+    c: { '*': 'craie', alpes: 'calcaires en bancs fins, marnes', prov: 'calcaires à rudistes, grès, marnes', pyr: 'flysch, calcaires, marnes', aqui: 'calcaires crayeux', armo: 'sables, craie glauconieuse', jura: 'craie, calcaires' },
+    n: { '*': 'argiles, sables, marnes', alpes: 'calcaires urgoniens en falaise, marnes', prov: 'calcaires urgoniens, marnes', pyr: 'calcaires récifaux, marnes noires', jura: 'calcaires, marnes', aqui: 'marnes, calcaires, sables' },
+    js: { '*': 'calcaires fins, marnes', alpes: 'calcaires massifs en falaise, marnes noires à la base', jura: 'calcaires récifaux, marnes', mc: 'calcaires et dolomies des Causses' }, jm: { '*': 'calcaires oolithiques, marnes', alpes: 'marnes noires, calcaires argileux', mc: 'dolomies et calcaires des Causses' },
+    l: { '*': 'marnes noires, calcaires argileux', alpes: 'marno-calcaires et schistes sombres', paris: 'calcaire à gryphées, argiles', est: 'calcaire à gryphées, argiles, grès', mc: 'calcaires, dolomies, marnes noires' },
+    tk: { '*': 'marnes bariolées, gypse, dolomies', alpes: 'cargneules, gypse, dolomies, schistes bariolés', pyr: 'argiles bariolées, gypse, ophites', est: 'marnes irisées, gypse, sel', mc: 'grès, arkoses, dolomies' }, tm: { '*': 'calcaires, dolomies, marnes', alpes: 'calcaires, dolomies, cargneules, gypse', est: 'calcaires coquilliers, marnes', prov: 'calcaires, dolomies, cargneules' }, tb: { '*': 'grès, conglomérats', alpes: 'quartzites blancs, conglomérats', est: 'grès vosgien, conglomérats', prov: 'grès, conglomérats' },
+    r: { '*': 'grès rouges, argilites', alpes: 'schistes, conglomérats, grès', prov: 'pélites rouges, rhyolites (Estérel)', corse: 'rhyolites, granites' }, h: { '*': 'schistes, grès, charbon', alpes: 'grès, schistes noirs à anthracite', pyr: 'schistes, grès, calcaires', armo: 'schistes, grès' },
+    d: { '*': 'schistes, grès, calcaires', pyr: 'schistes, calcaires griottes' }, s: { '*': 'schistes noirs à graptolites' }, o: { '*': 'schistes, grès', armo: 'grès armoricain, schistes ardoisiers' }, k: { '*': 'schistes, grès, calcaires' }, b: { '*': 'schistes et grès peu métamorphiques' }
+  };
+  const groups = (s, a, b) => s === 't' ? [...(a <= 2 ? ['tb'] : []), ...(a <= 5 && b >= 3 ? ['tm'] : []), ...(b >= 6 ? ['tk'] : [])] : s === 'j' ? [...(a <= 4 ? ['jm'] : []), ...(b >= 5 ? ['js'] : [])] : [s];
+  function typical(gr, lng, lat) {
+    const r = region(lng, lat); if (!r || !gr || !gr.length) return null;
+    const set = []; for (const g of gr) for (const x of (TYPICAL[g][r] || TYPICAL[g]['*']).split(', ')) if (!set.includes(x)) set.push(x);
+    return { rocks: set.slice(0, 6).join(', '), where: REGIONS[r] };
+  }
+
+  // ---- Décodage ----
+  const SUBS = { a: 'partie basse', b: 'partie moyenne ou haute', c: 'partie haute' };
+  function strat(s, a, b, sub) {
+    const [name, color, top, st] = SYS[s], n = st.length; if (a > b) [a, b] = [b, a]; if (a < 1 || b > n) return null;
+    const whole = a === 1 && b === n, t = whole ? name : a === b ? st[a - 1][0] : `${st[a - 1][0]} à ${st[b - 1][0]}`;
+    const extra = s === 't' && !whole ? ({ '1-2': 'Buntsandstein', '3-5': 'Muschelkalk', '6-7': 'Keuper' })[`${a}-${b}`] || (b <= 2 ? 'faciès Buntsandstein' : a >= 6 ? 'faciès Keuper' : a >= 3 && b <= 5 ? 'faciès Muschelkalk' : a >= 3 ? 'du Muschelkalk au Keuper' : '') : '';
+    return { kind: 'age', code: whole ? s : a === b ? s + a : `${s}${a}-${b}`, title: t, sub: [whole ? '' : name.replace(/ \(.*/, ''), extra, sub && a === b ? SUBS[sub] : ''].filter(Boolean).join(', '), color, age: [b < n ? st[b][1] : top, st[a - 1][1]], groups: groups(s, a, b), sure: true };
+  }
+  const mill = c => MILL[c] && { kind: 'age', code: c, title: MILL[c][0], sub: 'Lecture de la carte au millionième (vue éloignée)', color: SYS[{ c1: 'n', j1: 'l' }[c] || c[0]][1], age: MILL[c].slice(1), groups: null, sure: true };
+  const rock = (r, code) => ({ kind: 'rock', code: code || r[1], title: r[0], sub: r[4], color: r[6], re: r[3], sure: !!r[5] || !r[1] });
+  const greekOf = {}; ROCKS.forEach(r => { if (r[2]) r[2].split(' ').forEach(k => { greekOf[k] = r; }); if (r[1] && /[α-ω]/.test(r[1]) && !(r[1] in greekOf)) greekOf[r[1]] = r; });
+
+  // o : { zoom, france }
+  function decode(text, o = {}) {
+    const EN = { cretaceous: 'cretace', jurassic: 'jurassique', triassic: 'trias', permian: 'permien', carboniferous: 'carbonifere', devonian: 'devonien', silurian: 'silurien', ordovician: 'ordovicien', cambrian: 'cambrien', eocene: 'eocene', oligocene: 'oligocene', miocene: 'miocene', pliocene: 'pliocene', quaternary: 'quaternaire', holocene: 'holocene', proterozoic: 'proterozoique', archean: 'archeen' };
+    text = EN[strip(text)] || text;
+    const src = text.trim().replace(/[–—]/g, '-').replace(/\s*-\s*/g, '-'), q = strip(src); if (!q) return [];
+    const out = [], add = r => { if (r && !out.some(x => x.title === r.title && x.code === r.code)) out.push(r); };
+    let m;
+    // 1. Lettres grecques, écrites ou tapées, avec un âge éventuel : βm, beta 2, μγ3
+    m = q.match(/^(μγ|µγ|mu ?gamma|[α-ωµ]|alpha|beta|gamma|delta|epsilon|zeta|dzeta|eta|theta|lambda|mu|xi|ksi|pi|rho|sigma|tau|phi|omega)[\s-]*([a-z]?)(\d?)$/);
+    if (m) {
+      const k = m[1].replace('µ', 'μ').replace(/ /g, ''), r = k === 'μγ' || k === 'mugamma' || k === 'μ' ? greekOf.mu : greekOf[k];
+      if (r) { const x = rock(r); if (m[2] && SYS[m[2]]) x.sub += ` Le « ${m[2]} » indique l’âge : ${SYS[m[2]][0].toLowerCase()}.`; else if (m[3]) x.sub += ' Le chiffre distingue des types ou des âges, propres à chaque feuille.'; return [x]; }
+    }
+    // 2. Notation internationale, d'abord hors de France
+    const intl = () => { const i = q.match(/^([a-z]{1,2})([1-3]?)$/); if (i && INTL[i[1]]) { const [n, a, b] = INTL[i[1]]; add({ kind: 'age', code: src, title: n + (i[2] ? ['', ' inférieur', i[1] === 'k' || i[1] === 'c' || i[1] === 'p' ? ' supérieur' : ' moyen', ' supérieur'][i[2]] : ''), sub: 'Notation internationale', color: '#9aa7b5', age: [a, b], groups: null, sure: true }); } };
+    if (o.france === false) intl();
+    // 3. Formations superficielles : une majuscule tapée telle quelle
+    m = src.match(/^(LP|OE|FG|[FGECJTRXDU])([uvwxyz]?)$/);
+    if (m && (src.length > 1 || o.france !== false)) { const [t, d, sure] = SURF[m[1]]; add({ kind: 'surf', code: src, title: t, sub: d + (m[2] ? `, ${SURF_AGE[m[2]]}` : '') + '.', color: '#e4efe9', age: [0, 2.6], groups: null, sure: !!sure && !m[2] }); }
+    // 4. Étages : t4-6, T6-4, j5b, l3-4, t7-l1, jc
+    const st = [];
+    m = q.match(/^([a-z])(\d)([a-d]?)(?:-(\d)([a-d]?))?[a-z]?$/); if (m && SYS[m[1]]) st.push(strat(m[1], +m[2], +(m[4] || m[2]), m[4] ? '' : m[3]));
+    if (m && !m[4] && !m[3]) { const x = mill(m[1] + m[2]); if (x) (o.zoom !== undefined && o.zoom < 10) ? st.unshift(x) : st.push(x); }
+    if ((m = q.match(/^([a-z])$/)) && SYS[m[1]]) { st.push(strat(m[1], 1, SYS[m[1]][3].length)); if (MILL[m[1]]) st.push(mill(m[1])); }
+    if (!/^(LP|OE|FG)$/.test(src) && !/^[a-z]\d[a-d]$/.test(q) && (m = q.match(/^([a-z])(?:(\d)[a-d]?)?-?([a-z])(?:(\d)[a-d]?)?$/)) && SYS[m[1]] && SYS[m[3]] && m[1] !== m[3]) {
+      let A = [m[1], +m[2]], B = [m[3], +m[4]]; if (ORDER.indexOf(A[0]) > ORDER.indexOf(B[0])) [A, B] = [B, A];
+      const x = strat(A[0], A[1] || 1, A[1] || SYS[A[0]][3].length), y = strat(B[0], B[1] || 1, B[1] || SYS[B[0]][3].length);
+      if (x && y) st.push({ kind: 'age', code: q, title: `${x.title.replace(/ \(.*/, '')} à ${y.title.replace(/ \(.*/, '')}`, sub: 'Âge compris entre les deux', color: y.color, age: [y.age[0], x.age[1]], groups: [...x.groups, ...y.groups], sure: true });
+    }
+    st.forEach(add);
+    if (o.france !== false && !out.length) intl();
+    // 5. Noms en toutes lettres, en français ou en anglais
+    if (q.length >= 3 && !/\d/.test(q)) {
+      for (const s of ORDER) if (strip(SYS[s][0]).split(/[ (]+/).some(w => w.startsWith(q))) add(strat(s, 1, SYS[s][3].length));
+      for (const [n, s, a, b] of NAMED) if (strip(n).startsWith(q)) { const x = strat(s, a, b); x.title = n; x.sub = SYS[s][0]; add(x); }
+      for (const s of ORDER) { SYS[s][3].forEach(([n], i) => { if (strip(n).startsWith(q)) add(strat(s, i + 1, i + 1)); }); }
+      for (const k in INTL) if (strip(INTL[k][0]).startsWith(q) && !out.some(x => strip(x.title).startsWith(q))) add({ kind: 'age', code: '', title: INTL[k][0], sub: 'Période', color: '#9aa7b5', age: INTL[k].slice(1), groups: null, sure: true });
+      for (const r of ROCKS) if (strip(r[0]).startsWith(q) || (q.length > 3 && r[3].test(q))) add(rock(r));
+      for (const k in SURF) if (strip(SURF[k][0]).startsWith(q)) add({ kind: 'surf', code: k, title: SURF[k][0], sub: SURF[k][1] + '.', color: '#e4efe9', age: [0, 2.6], groups: null, sure: !!SURF[k][2] });
+    }
+    return out.slice(0, 5);
+  }
+
+  // ---- Unités Macrostrat ----
+  const rocksIn = u => { const t = [u.lith, u.name, u.descrip].filter(Boolean).join(' '), r = ROCKS.filter(x => x[3].test(t)); const fine = r.filter(x => !x[0].startsWith('Roche ')); return (fine.length ? fine : r).map(x => x[0]); };
+  const RANK = { large: 0, medium: 1, small: 2, tiny: 3 };
+  const best = list => list.slice().sort((a, b) => (RANK[a.scale] ?? 4) - (RANK[b.scale] ?? 4));
+  // Ce que Macrostrat trouve sous l'écran et qui colle à la notation cherchée
+  function local(res, units) {
+    const hits = units.filter(u => { const t = +u.t_age, b = +u.b_age; if (res.kind === 'rock') return res.re.test([u.lith, u.name].join(' ')); const w = res.age[1] - res.age[0]; return t < res.age[1] && b > res.age[0] && b - t < Math.max(60, w * 3); });
+    if (!hits.length) return null;
+    if (res.kind === 'rock') return { age: [Math.min(...hits.map(u => +u.t_age)), Math.max(...hits.map(u => +u.b_age))], n: hits.length };
+    const n = {}; hits.forEach(u => rocksIn(u).slice(0, 5).forEach((r, i) => { n[r] = (n[r] || 0) + 1 / (i + 1); }));
+    const top = Object.keys(n).sort((a, b) => n[b] - n[a]).slice(0, 4); return top.length ? { rocks: top.join(', ').toLowerCase(), n: hits.length } : null;
+  }
+  const nb = v => v.toLocaleString('fr-FR', { maximumFractionDigits: v < 1 ? 2 : v < 30 ? 1 : 0 });
+  const ageText = ([a, b]) => b < 0.02 ? 'moins de 12 000 ans' : a < 0.02 ? `moins de ${nb(b)} million${b >= 2 ? 's' : ''} d’années` : `${nb(b)} à ${nb(a)} millions d’années`;
+  return { inFR, SYS, ORDER, ROCKS, SURF, decode, typical, local, rocksIn, best, ageText, region };
+})();
+</script>
 <script>/* Carte Rando Pro */
-const VERSION = '40.0.1';
+const VERSION = '40.1.0';
 const $ = id => document.getElementById(id);
 const PHONE = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -1255,25 +1467,25 @@ const LAYERS = [
   { id: 'contour', name: 'Courbes de niveau', op: 70, on: false },
   { id: 'water', name: 'Eau', op: 100, on: true },
   { id: 'shade', name: 'Ombrage du relief', op: 50, on: false },
-  { id: 'ele', name: 'Relief dynamique', op: 70, on: true },
-  { id: 'geo_w', name: 'Géologie (monde)', op: 80, on: true },
-  { id: 'geo_fr', name: 'Géologie (BRGM)', op: 60, on: false },
+  { id: 'ele', name: 'Relief dynamique', op: 60, on: true },
+  { id: 'geo_fr', name: 'Géologie France (BRGM)', op: 80, on: true },
+  { id: 'geo_w', name: 'Géologie monde', op: 80, on: true },
   { id: 'plan', name: 'Plan IGN', op: 100, on: false },
   { id: 'base_full', name: 'OpenTopoMap complet', op: 100, on: false },
   { id: 'sat_fr', name: 'Satellite France (IGN)', op: 100, on: false },
   { id: 'sat', name: 'Satellite monde (Esri)', op: 100, on: false }
 ];
-const PARTS = { top: ['names', 'trails'], base_lines: ['lines'], contour: ['contour'], water: ['water'], geo_w: ['macro'], geo_fr: ['brgm'], plan: ['plan'], base_full: ['topo'], sat_fr: ['ortho'], sat: ['esri'] };
+const PARTS = { top: ['names', 'trails'], base_lines: ['lines'], contour: ['contour'], water: ['water'], geo_w: ['macro', 'macrocut'], geo_fr: ['brgm'], plan: ['plan'], base_full: ['topo'], sat_fr: ['ortho'], sat: ['esri'] };
 const PRESETS = {
-  default: { name: 'Défaut', on: { base_lines: 70, water: 100, ele: 70, geo_w: 80 }, bg: 'linear-gradient(135deg,#7cc36a 10%,#f3e04e 45%,#c98bb0 70%,#8b5a2b)' },
+  default: { name: 'Défaut', on: { base_lines: 70, water: 100, ele: 60, geo_fr: 80, geo_w: 80 }, bg: 'linear-gradient(135deg,#7cc36a 10%,#f3e04e 45%,#c98bb0 70%,#8b5a2b)' },
   topo: { name: 'Topo', on: { base_lines: 70, water: 100, ele: 90 }, bg: 'linear-gradient(135deg,#3cb043 10%,#ffeb3b 50%,#8b4513)' },
   ign: { name: 'Plan IGN', on: { top: 100, plan: 100 }, bg: 'linear-gradient(135deg,#dfeccb 40%,#f7f3e6 41% 58%,#aed6ea 59%)' },
-  geol: { name: 'Géologie', on: { base_lines: 70, water: 100, geo_w: 90, geo_fr: 90 }, bg: 'linear-gradient(135deg,#e6a5c4 30%,#a6cf8c 31% 55%,#f2cf78 56% 78%,#8fb7d9 79%)' },
+  geol: { name: 'Géologie', on: { base_lines: 70, water: 100, geo_fr: 90, geo_w: 90 }, bg: 'linear-gradient(135deg,#e6a5c4 30%,#a6cf8c 31% 55%,#f2cf78 56% 78%,#8fb7d9 79%)' },
   sat: { name: 'Satellite', on: { top: 100, base_lines: 45, sat_fr: 100, sat: 100 }, bg: 'linear-gradient(135deg,#2f4a2c 25%,#5d6b45 50%,#7d7461 75%,#c9c7bf)' }
 };
 const S = {
   layers: LAYERS.map(l => ({ ...l })), colors: { low: [60, 176, 67], mid: [255, 235, 59], high: [139, 69, 19] },
-  scale: 'view', lock: null, exag: 1.4, shade3d: true, start: PHONE ? 'heading' : 'off', gpsHeading: true, offset: 0, wake: true, offline: false, view: null, hinted: false
+  scale: 'view', lock: null, exag: 1.4, shade3d: true, start: PHONE ? 'heading' : 'off', gpsHeading: true, offset: 0, wake: true, offline: false, view: null, rev: 2
 };
 (function load() {
   let d = null; try { d = JSON.parse(localStorage.getItem('carteRando40')); } catch (e) {}
@@ -1283,10 +1495,14 @@ const S = {
     d = {}; if (v) d.view = { ...v, z: v.z - 1 };                       // MapLibre compte les zooms avec un cran d’écart if (o) { d.layers = o.layerDefs.map(l => ({ id: l.id, on: l.active, op: Number(l.op) })); d.colors = { low: rgb(o.colLow), mid: rgb(o.colMid), high: rgb(o.colHigh) }; }
   } catch (e) { d = null; }
   if (!d) return;
-  const saved = d.layers; delete d.layers; Object.assign(S, d);
+  const saved = d.layers; delete d.layers; const old = (d.rev || 1) < 2; Object.assign(S, d); S.rev = 2;
   if (Array.isArray(saved)) {
     const out = saved.map(s => { const b = LAYERS.find(l => l.id === s.id); return b && { ...b, on: !!s.on, op: clamp(Number(s.op) || 0, 0, 100) }; }).filter(Boolean);
     LAYERS.forEach((b, i) => { if (!out.some(l => l.id === b.id)) out.splice(Math.min(i, out.length), 0, { ...b }); });
+    if (old) {                                                          // v40.1 : la carte BRGM passe au-dessus de la géologie mondiale
+      out.splice(out.findIndex(l => l.id === 'geo_w'), 0, ...out.splice(out.findIndex(l => l.id === 'geo_fr'), 1));
+      if (out.filter(l => l.on).map(l => l.id).sort().join() === 'base_lines,ele,geo_w,water') out.forEach(l => { const p = PRESETS.default.on; l.on = l.id in p; if (l.on) l.op = p[l.id]; });
+    }
     S.layers = out;
   }
 })();
@@ -1326,9 +1542,11 @@ function rampExpr() {
   return e;
 }
 const shadeOn = () => (L('shade').on || (mode3d && S.shade3d));
+// La géologie mondiale existe en deux versions : entière, ou évidée sous la carte BRGM quand celle-ci est affichée
+const partOn = (l, p) => l.id === 'shade' ? shadeOn() : l.on && (p === 'macro' ? !L('geo_fr').on : p === 'macrocut' ? L('geo_fr').on : true);
 const partsOf = l => l.id === 'ele' ? ['ele'] : l.id === 'shade' ? ['shade'] : PARTS[l.id];
 function styleLayer(l, part) {
-  const vis = { visibility: (l.id === 'shade' ? shadeOn() : l.on) ? 'visible' : 'none' };
+  const vis = { visibility: partOn(l, part) ? 'visible' : 'none' };
   if (part === 'ele') return { id: 'ele', type: 'color-relief', source: 'dem', layout: vis, paint: { 'color-relief-opacity': l.op / 100, 'color-relief-color': rampExpr() } };
   if (part === 'shade') return { id: 'shade', type: 'hillshade', source: 'dem', layout: vis, paint: { 'hillshade-exaggeration': l.op / 125, 'hillshade-shadow-color': '#1c2740', 'hillshade-highlight-color': 'rgba(255,255,255,.4)', 'hillshade-accent-color': 'rgba(20,30,50,.5)' } };
   return { id: part, type: 'raster', source: part, layout: vis, paint: { 'raster-opacity': l.op / 100, 'raster-fade-duration': 120 } };
@@ -1366,13 +1584,13 @@ const ready = new Promise(r => map.once('style.load', r));
 function applyLayer(l) {
   for (const p of partsOf(l)) {
     if (!map.getLayer(p)) continue;
-    map.setLayoutProperty(p, 'visibility', (l.id === 'shade' ? shadeOn() : l.on) ? 'visible' : 'none');
+    map.setLayoutProperty(p, 'visibility', partOn(l, p) ? 'visible' : 'none');
     if (p === 'ele') map.setPaintProperty(p, 'color-relief-opacity', l.op / 100);
     else if (p === 'shade') map.setPaintProperty(p, 'hillshade-exaggeration', l.op / 125);
     else map.setPaintProperty(p, 'raster-opacity', l.op / 100);
   }
 }
-function applyLayers() { S.layers.forEach(applyLayer); updateLegend(); updateCredit(); rangeSoon(); save(); }
+function applyLayers() { S.layers.forEach(applyLayer); updateLegend(); updateCredit(); updateGeoPill(); rangeSoon(); save(); }
 function applyOrder() { for (const l of S.layers.slice().reverse()) for (const p of partsOf(l)) map.moveLayer(p, 'acc'); save(); }
 function applyPreset(k) { const on = PRESETS[k].on; S.layers.forEach(l => { l.on = l.id in on; if (l.on) l.op = on[l.id]; }); applyLayers(); }
 const presetIs = k => S.layers.every(l => l.on === (l.id in PRESETS[k].on));
@@ -1751,6 +1969,7 @@ const SHEETS = {
     const pre = h('div', { class: 'presets' }, Object.entries(PRESETS).map(([k, p]) => h('button', { 'data-k': k, onclick: () => { applyPreset(k); refresh('layers'); } }, h('i', { style: `background:${p.bg}` }), p.name)));
     const marks = () => [...pre.children].forEach(b => b.classList.toggle('on', presetIs(b.dataset.k))); marks();
     return { title: 'Carte', view: [pre,
+      L('geo_w').on || L('geo_fr').on ? h('div', { class: 'card', style: 'margin-top:14px' }, row('Légende géologique', null, { icon: 'geo', color: '#a2845e', sub: 'Décoder β, t4-6, Fz, ou une roche', chev: 1, onclick: () => openSheet('geoleg', 'full') })) : null,
       h('h3', {}, 'Relief en 3D'), h('div', { class: 'card' }, row('Vue 3D', sw(mode3d, on => { set3d(on); $('pop3d').hidden = true; }, 'Vue 3D'), { label: 1 }), h('div', { style: 'padding:6px 14px 8px;border-top:.5px solid var(--sep)' }, exagControls())),
       h('h3', { id: 'scale-anchor' }, 'Couleurs du relief calées sur'), seg([['view', 'L’écran'], ['ahead', 'Devant moi'], ['zone', 'Une zone']], S.scale, k => { if (k === 'zone') S.lock = null; setScale(k); }),
       h('p', { class: 'note' }, '« Devant moi » : le terrain des 3 prochaines minutes à votre allure.'),
@@ -1761,6 +1980,7 @@ const SHEETS = {
   tools() {
     const t = [row('Tracer et mesurer', null, { icon: 'ruler', color: 'var(--tint)', sub: 'Distance, dénivelé, coupe du relief', chev: 1, onclick: startRuler }),
       row('Cartes hors réseau', h('span', { class: 'val' }, zoneList.length ? String(zoneList.length) : ''), { icon: 'down', color: 'var(--green)', sub: 'Télécharger une zone avant de partir', chev: 1, onclick: () => openSheet('offline') }),
+      row('Légende géologique', null, { icon: 'geo', color: '#a2845e', sub: 'Décoder une notation ou une roche', chev: 1, onclick: () => openSheet('geoleg', 'full') }),
       row('Importer une trace GPX', null, { icon: 'gpx', color: 'var(--red)', chev: 1, onclick: () => $('gpx-input').click() }),
       row('Exporter en PDF', null, { icon: 'pdf', color: 'var(--orange)', chev: 1, onclick: () => startZone('pdf') }),
       document.documentElement.requestFullscreen && !PHONE ? row('Plein écran', null, { icon: 'full', color: '#5856d6', onclick: () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); closeSheet(); } }) : null,
@@ -1795,6 +2015,7 @@ const SHEETS = {
     if (/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone) v.push(h('p', { class: 'note' }, 'Sur iPhone, ajoutez d’abord l’appli à l’écran d’accueil (Partager > Sur l’écran d’accueil) et téléchargez depuis l’icône. Dans Safari, iOS peut effacer les zones après 7 jours sans visite.'));
     return { title: 'Cartes hors réseau', view: v };
   },
+  geoleg: geoSheet,
   zone(kind) { return ZONE_SHEETS[kind](); },
   ruler() {
     const d = pathLen(ruler), n = ruler.length;
@@ -1813,6 +2034,7 @@ const SHEETS = {
     if (gps.fix) rows.push(row('À vol d’oiseau', h('span', { class: 'val' }, fmtDist(dist([gps.fix.lng, gps.fix.lat], p.ll)))));
     if (p.geo) rows.push(row(p.geo.name, null, { sub: p.geo.sub }));
     box.append(h('div', { class: 'card' }, rows));
+    if (p.geo || p.brgm) box.append(h('button', { class: 'btn alt', onclick: () => openSheet('geoleg', 'full') }, 'Légende géologique'));
     if (p.brgm) box.append(h('h3', {}, 'Notice BRGM'), h('iframe', { class: 'brgm', src: p.brgm, title: 'Notice géologique BRGM' }));
     return { title: 'Ce point', view: box };
   },
@@ -1850,8 +2072,6 @@ $('b-search').onclick = () => { openSheet('search'); body.querySelector('input')
 // =============== 8. ZONE : hors réseau, PDF, échelle ===============
 const zoneOpt = { srcs: ['plan', 'dem'], maxZ: 15, paper: 'a4', orient: 'landscape', detail: 2 };
 let zoneList = [], zoneEst = null;
-const FRANCE = [[-5.3, 41.2, 9.8, 51.2], [-61.9, 14.3, -60.7, 16.6], [-54.7, 2, -51.5, 6], [55.1, -21.5, 55.9, -20.8], [44.9, -13.1, 45.4, -12.6]];
-const inFrance = b => FRANCE.some(f => b[0] < f[2] && b[2] > f[0] && b[1] < f[3] && b[3] > f[1]);
 const ZONE_SHEETS = {
   offline() {
     const names = { plan: 'Plan IGN', dem: 'Relief et 3D', ortho: 'Satellite', macro: 'Géologie' };
@@ -1891,8 +2111,8 @@ function endZone() {
 }
 function placeBox(b) { const e = $('zone-box'); e.style.left = b.l + 'px'; e.style.top = b.t + 'px'; e.style.width = b.r - b.l + 'px'; e.style.height = b.b - b.t + 'px'; ui.box = b; if (zoneEst) zoneEst(); }
 function resetZoneBox() {
-  const st = parseFloat(getComputedStyle($('controls')).top) + 14, bottom = wide.matches ? innerHeight - 40 : innerHeight - sheet.offsetHeight - 28, left = wide.matches ? 430 : 28;
-  placeBox({ l: left, r: innerWidth - 28, t: st, b: Math.max(st + 90, bottom) });
+  const st = parseFloat(getComputedStyle($('controls')).top) + 14, bottom = wide.matches ? innerHeight - 40 : innerHeight - sheet.offsetHeight - 28, right = wide.matches ? 482 : 28;
+  placeBox({ l: 28, r: innerWidth - right, t: st, b: Math.max(st + 90, bottom) });
 }
 function zoneBounds() { const a = map.unproject([ui.box.l, ui.box.b]), b = map.unproject([ui.box.r, ui.box.t]); return [a.lng, a.lat, b.lng, b.lat]; }
 map.on('moveend', () => { if (zoneEst && ui.zone) zoneEst(); });
@@ -1949,7 +2169,7 @@ async function exportPdf() {
   const z = clamp(Math.round(Math.log2(inch * [100, 150, 210, 300][zoneOpt.detail] / 256)), 3, 18);
   openSheet('pdf');
   try {
-    const layers = S.layers.slice().reverse().filter(l => l.on && l.id !== 'shade').flatMap(l => partsOf(l).map(src => ({ src, op: l.op / 100 })));
+    const layers = S.layers.slice().reverse().filter(l => l.on && l.id !== 'shade').flatMap(l => partsOf(l).filter(p => partOn(l, p)).map(src => ({ src, op: l.op / 100 })));
     if (!layers.length) throw new Error('aucune couche active');
     const [img] = await Promise.all([ask('export', { bbox, z, layers, ramp: { ...range, colors: S.colors }, tracks: trackList.map(t => t.pts), maxPx: PHONE ? 11e6 : 24e6 }, { onprogress: v => { bar.style.transform = `scaleX(${v})`; } }), loadScript(URL.createObjectURL(new Blob([$('src-pdf').textContent.replaceAll('<\\/script', '</' + 'script')], { type: 'text/javascript' })))]);
     const k = Math.min((W - 2 * m) / img.W, (H - 2 * m - 6) / img.H), w = img.W * k, hh = img.H * k, x = (W - w) / 2, y = m + (H - 2 * m - 6 - hh) / 2;
@@ -1983,7 +2203,7 @@ async function profileOf(path, name) {
     const P = path.map(c => [mx(c[0]), my(c[1])]), acc = [0]; for (let i = 1; i < P.length; i++) acc.push(acc[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
     const len = pathLen(path), n = clamp(Math.round(len / 25), 200, 700), total = acc[acc.length - 1], pts = [];
     for (let i = 0, k = 0; i <= n; i++) { const t = total * i / n; while (k < P.length - 2 && acc[k + 1] < t) k++; const f = acc[k + 1] > acc[k] ? (t - acc[k]) / (acc[k + 1] - acc[k]) : 0; pts.push([invX(P[k][0] + (P[k + 1][0] - P[k][0]) * f), invY(P[k][1] + (P[k + 1][1] - P[k][1]) * f)]); }
-    const layers = S.layers.slice().reverse().filter(l => l.on && !['top', 'base_lines', 'contour', 'shade'].includes(l.id)).flatMap(l => partsOf(l).map(src => ({ src, op: l.op / 100 })));
+    const layers = S.layers.slice().reverse().filter(l => l.on && !['top', 'base_lines', 'contour', 'shade'].includes(l.id)).flatMap(l => partsOf(l).filter(p => partOn(l, p)).map(src => ({ src, op: l.op / 100 })));
     const el = await ask('elev', { pts, z: len > 60000 ? 11 : len > 25000 ? 12 : 13 });
     if (!el.some(v => v !== null)) throw 0;
     for (let i = 0; i < el.length; i++) if (el[i] === null) { let a = i - 1, b = i + 1; while (b < el.length && el[b] === null) b++; el[i] = a >= 0 && b < el.length ? el[a] + (el[b] - el[a]) / (b - a) : a >= 0 ? el[a] : el[b]; }
@@ -2033,7 +2253,7 @@ function drawProfile(hover) {
 let trackList = [];
 const drawTracks = () => map.getSource('gpx').setData({ type: 'FeatureCollection', features: trackList.flatMap(t => (t.segs || [t.pts]).map(lineF)) });
 const boxOf = p => p.reduce((b, c) => [Math.min(b[0], c[0]), Math.min(b[1], c[1]), Math.max(b[2], c[0]), Math.max(b[3], c[1])], [180, 90, -180, -90]);
-function fit(b) { if (track) setTrack(null); cam.bearing = null; cam.pad = 0; map.stop(); map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 }); map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: wide.matches ? { left: 430, right: 60, top: 60, bottom: 60 } : { left: 40, right: 60, top: 90, bottom: ui.sheet ? Math.min(innerHeight * .56, 480) : 120 }, duration: reduced.matches ? 0 : 700, maxZoom: 15, bearing: 0, pitch: mode3d ? 45 : 0 }); }
+function fit(b) { if (track) setTrack(null); cam.bearing = null; cam.pad = 0; map.stop(); map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 }); map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: wide.matches ? { left: 60, right: 490, top: 60, bottom: 60 } : { left: 40, right: 60, top: 90, bottom: ui.sheet ? Math.min(innerHeight * .56, 480) : 120 }, duration: reduced.matches ? 0 : 700, maxZoom: 15, bearing: 0, pitch: mode3d ? 45 : 0 }); }
 $('gpx-input').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
@@ -2053,7 +2273,7 @@ async function pointInfo(ll) {
   if (ui.zone || ui.ruler) return; dropPin(ll); const p = { ll }; openSheet('point', p); const upd = () => { if (ui.sheet === 'point' && ui.arg === p) refresh('point'); };
   if (L('geo_fr').on && navigator.onLine && !S.offline) { const d = 0.01, W = 101; p.brgm = `https://geoservices.brgm.fr/geologie?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&FORMAT=image/png&TRANSPARENT=true&QUERY_LAYERS=SCAN_GEOL50&LAYERS=SCAN_GEOL50&STYLES=&INFO_FORMAT=text/html&I=50&J=50&WIDTH=${W}&HEIGHT=${W}&CRS=EPSG:4326&BBOX=${ll[1] - d},${ll[0] - d},${ll[1] + d},${ll[0] + d}`; upd(); }
   ask('elev', { pts: [ll], z: 13 }).then(r => { p.alt = r[0]; upd(); }).catch(() => { p.alt = null; upd(); });
-  if (!S.offline && navigator.onLine) try { const d = await (await fetch(`https://macrostrat.org/api/v2/geologic_units/map?lat=${ll[1]}&lng=${ll[0]}`)).json(), u = d.success && d.success.data[0]; if (u) { p.geo = { name: u.name || u.lith || 'Roche', sub: [u.lith && u.lith !== u.name ? u.lith : null, `${nf(+u.b_age, 1)} à ${nf(+u.t_age, 1)} millions d’années`].filter(Boolean).join(', ') }; upd(); } } catch (e) {}
+  if (!S.offline && navigator.onLine) try { const d = await (await fetch(`https://macrostrat.org/api/v2/geologic_units/map?lat=${ll[1]}&lng=${ll[0]}`)).json(), u = d.success && d.success.data[0]; if (u) { const v = GEO.best(d.success.data)[0], k = GEO.rocksIn(v); p.geo = { name: k.length ? k.slice(0, 3).join(', ') : v.name || v.lith || 'Roche', sub: GEO.ageText([+v.t_age, +v.b_age]) + ' (Macrostrat)' }; upd(); } } catch (e) {}
 }
 map.on('contextmenu', e => { if (!PHONE) pointInfo([e.lngLat.lng, e.lngLat.lat]); });
 (function longPress() {
@@ -2063,8 +2283,60 @@ map.on('contextmenu', e => { if (!PHONE) pointInfo([e.lngLat.lng, e.lngLat.lat])
   for (const n of ['touchend', 'touchcancel']) mapEl.addEventListener(n, stop, { passive: true });
 })();
 
+// =============== 10 bis. LÉGENDE GÉOLOGIQUE ===============
+const geo = { q: '', tab: null, units: [], key: '', busy: false };
+const lum = c => { const n = parseInt(c.slice(1), 16); return (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11; };
+const swatch = (color, code) => h('i', { class: 'sw-geo', style: `background:${color};color:${/^#[0-9a-f]{6}$/i.test(color) && lum(color) < 120 ? '#fff' : '#111'}` }, code || '');
+const geoOpts = () => { const c = map.getCenter(); return { zoom: map.getZoom(), france: GEO.inFR(c.lng, c.lat) || inFrance([c.lng, c.lat, c.lng, c.lat]) && c.lat < 20 }; };
+function updateGeoPill() { $('geopill').hidden = !(L('geo_w').on || L('geo_fr').on); }
+$('geopill').onclick = () => openSheet('geoleg', 'full');
+function geoSheet() {
+  const o = geoOpts(); geo.tab = geo.tab || (o.france ? 'fr' : 'w');
+  const inp = h('input', { type: 'text', value: geo.q, placeholder: 'β, t4-6, Fz, calcaire…', autocapitalize: 'none', autocomplete: 'off', spellcheck: false, enterkeyhint: 'done', 'aria-label': 'Notation ou roche', oninput: () => { geo.q = inp.value; geoResults(); } }); inp.setAttribute('autocorrect', 'off');
+  const put = v => { geo.q = inp.value = v; geoResults(); body.scrollTop = 0; };
+  const keys = h('div', { class: 'greek' }, 'βγαρτζξηθμ'.split('').map(k => h('button', { onclick: () => put(inp.value + k), 'aria-label': k }, k)), h('button', { onclick: () => put(''), 'aria-label': 'Effacer' }, icon('x')));
+  const list = h('div', { id: 'geo-list' }), fill = () => list.replaceChildren(...(geo.tab === 'fr' ? geoFrance(put) : geoWorld()));
+  fill(); setTimeout(() => { geoResults(); geoSample(); });
+  return { title: 'Légende géologique', view: [h('form', { class: 'field', onsubmit: e => { e.preventDefault(); inp.blur(); } }, icon('search'), inp), keys, h('div', { id: 'geo-res' }), h('div', { style: 'height:16px' }), seg([['fr', 'France (BRGM)'], ['w', 'Monde']], geo.tab, k => { geo.tab = k; fill(); }), list] };
+}
+function geoResults() {
+  const box = body.querySelector('#geo-res'); if (!box || ui.sheet !== 'geoleg') return;
+  if (!geo.q.trim()) return box.replaceChildren();
+  const o = geoOpts(), c = map.getCenter(), res = GEO.decode(geo.q, o);
+  if (!res.length) return box.replaceChildren(h('p', { class: 'note' }, 'Notation inconnue. Essayez la lettre et le chiffre seuls (t4, j5, γ) ou un nom de roche.'));
+  box.replaceChildren(...[h('div', { class: 'card', style: 'margin-top:12px' }, res.map((r, i) => {
+    const near = GEO.local(r, geo.units), typ = r.kind === 'age' && !near ? GEO.typical(r.groups, c.lng, c.lat) : null;
+    const here = near && near.rocks ? `Ici, probablement : ${near.rocks} (Macrostrat, sous l’écran)` : near ? `Présent sous l’écran, ${GEO.ageText(near.age)} (Macrostrat)` : typ ? `Probablement : ${typ.rocks}. Roches typiques ${typ.where}.` : '';
+    return h('div', { class: 'row geo-row' }, swatch(r.color, r.code), h('span', {}, h('b', {}, r.title), r.sub ? h('small', {}, r.sub) : null, r.age ? h('small', {}, GEO.ageText(r.age)) : null, here ? h('small', { class: 'here' }, here) : null, r.sure ? null : h('small', {}, 'Usage courant, à confirmer sur la notice de la feuille.')));
+  })), res.length > 1 ? h('p', { class: 'note' }, 'La lecture la plus probable est en premier.') : null].filter(Boolean));
+}
+function geoFrance(put) {
+  const line = (color, code, name, sub, q) => h('button', { class: 'row geo-row', onclick: () => put(q) }, swatch(color, code), h('span', {}, name, sub ? h('small', {}, sub) : null));
+  return [h('h3', {}, 'Âges, du plus récent au plus ancien'), h('div', { class: 'card' }, GEO.ORDER.slice().reverse().map(s => { const [n, col, , st] = GEO.SYS[s]; return line(col, s, n, st.map(([e], i) => `${s}${i + 1} ${e.replace(/ \(.*/, '')}`).join(', '), s); })),
+    h('h3', {}, 'Roches magmatiques et métamorphiques'), h('div', { class: 'card' }, GEO.ROCKS.filter(r => /[α-ωM]/.test(r[1]) && r[0] !== 'Granodiorite').map(r => line(r[6], r[1], r[0], r[4], r[1] === 'M' ? 'migmatite' : r[1]))),
+    h('h3', {}, 'Dépôts de surface'), h('div', { class: 'card' }, Object.entries(GEO.SURF).map(([k, v]) => line('#e4efe9', k, v[0], v[1], k))),
+    h('p', { class: 'note' }, 'Étages selon la charte du BRGM (1/50 000). Les feuilles anciennes ont parfois leur propre notation : la notice de la feuille fait foi. Un exposant ou une lettre finale précise une couche locale.'),
+    h('p', { class: 'note' }, h('a', { href: 'https://pedagogie.ac-toulouse.fr/svt/system/files/2021-03/L%C3%A9gende%20carte%20g%C3%A9ologique%20FR.pdf', target: '_blank', rel: 'noopener', style: 'color:var(--tint)' }, 'Légende complète de la carte au millionième (PDF)'))];
+}
+function geoWorld() {
+  const seen = new Map(); for (const u of geo.units) { const k = GEO.rocksIn(u), t = k.length ? k.slice(0, 3).join(', ') : u.name || u.lith || 'Non précisé', id = t + Math.round(u.b_age); if (!seen.has(id)) seen.set(id, [u.color || '#cccccc', t, GEO.ageText([+u.t_age, +u.b_age]), u.name && k.length ? u.name : '']); }
+  const off = S.offline || !navigator.onLine;
+  return [h('h3', {}, 'Sous l’écran en ce moment'), seen.size ? h('div', { class: 'card' }, [...seen.values()].slice(0, 14).map(([c, t, a, n]) => h('div', { class: 'row geo-row' }, swatch(c), h('span', {}, t, h('small', {}, a), n ? h('small', {}, n) : null)))) : h('p', { class: 'note', style: 'margin-top:0' }, off ? 'Cette liste a besoin du réseau. Le décodage des notations fonctionne sans.' : geo.busy ? 'Lecture du secteur…' : 'Aucune donnée ici. Déplacez la carte vers la terre ferme.'),
+    h('p', { class: 'note' }, 'Relevé en quelques points de l’écran, d’après Macrostrat. Les couleurs indiquent surtout l’âge des roches.')];
+}
+// Neuf points répartis sur l'écran, relus seulement si la vue a vraiment changé
+async function geoSample() {
+  if (S.offline || !navigator.onLine || geo.busy) return;
+  const [w, s, e, n] = viewBox(), key = [w, s, e, n].map(v => v.toFixed(e - w > 1 ? 1 : 2)).join(); if (key === geo.key) return;
+  geo.key = key; geo.busy = true; const pts = []; for (const a of [.2, .5, .8]) for (const b of [.2, .5, .8]) pts.push([w + (e - w) * a, s + (n - s) * b]);
+  const all = await Promise.all(pts.map(async p => { const c = new AbortController(), t = setTimeout(() => c.abort(), 9000); try { const d = await (await fetch(`https://macrostrat.org/api/v2/geologic_units/map?lat=${p[1].toFixed(4)}&lng=${p[0].toFixed(4)}`, { signal: c.signal })).json(); return d.success ? GEO.best(d.success.data).slice(0, 2) : []; } catch (x) { return []; } finally { clearTimeout(t); } }));
+  geo.units = all.flat(); geo.busy = false; if (!geo.units.length) geo.key = '';
+  if (ui.sheet === 'geoleg') { geoResults(); if (geo.tab === 'w') body.querySelector('#geo-list').replaceChildren(...geoWorld()); }
+}
+map.on('moveend', debounce(() => { if (ui.sheet === 'geoleg') geoSample(); }, 1200));
+
 // =============== 11. DÉMARRAGE ===============
-updateLegend(); updateCredit(); updateOffline(); gestures();
+updateLegend(); updateCredit(); updateGeoPill(); updateOffline(); gestures();
 $('b-compass').classList.add('off');
 ask('zones').then(z => { zoneList = z || []; }).catch(() => {});
 ready.then(() => { rangeSoon(); ask('tracks').then(t => { trackList = t || []; if (trackList.length) drawTracks(); }).catch(() => {}); });
