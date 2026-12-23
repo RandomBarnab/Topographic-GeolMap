@@ -71,8 +71,9 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 #needle i { position: absolute; left: 13px; top: 0; border: 4px solid transparent; border-top: 0; border-bottom: 8px solid var(--red); }
 #needle b { position: absolute; inset: 9px 0 0; text-align: center; font-size: 14px; line-height: 20px; font-weight: 700; }
 
-#topleft { position: absolute; z-index: 5; top: calc(var(--st) + 12px); left: calc(var(--sl) + 12px); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-width: calc(100% - 90px); }
-#hud { border-radius: 14px; padding: 8px 14px; display: flex; gap: 16px; font-variant-numeric: tabular-nums; }
+#topleft { position: absolute; z-index: 5; top: calc(var(--st) + 12px); left: calc(var(--sl) + 12px); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-width: calc(100% - 90px); pointer-events: none; }
+#topleft > * { pointer-events: auto; }
+#hud { pointer-events: none; border-radius: 14px; padding: 8px 14px; display: flex; gap: 16px; font-variant-numeric: tabular-nums; }
 #hud div { display: flex; flex-direction: column; }
 #hud b { font-size: 17px; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; white-space: nowrap; }
 #hud span { font-size: 11px; font-weight: 500; color: var(--label2); letter-spacing: .01em; }
@@ -185,6 +186,9 @@ button.row:active { background: var(--fill); }
 .greek svg { width: 18px; }
 .sw-geo { flex: none; align-self: flex-start; margin-top: 2px; min-width: 46px; height: 30px; padding: 0 5px; border-radius: 7px; display: grid; place-items: center; font-style: normal; font-size: 14px; font-weight: 600; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.25); }
 .geo-row b { font-weight: 600; } .geo-row .here { color: var(--label); font-weight: 500; margin-top: 3px; }
+
+.geo-row.sel { border-radius: 14px; box-shadow: inset 0 0 0 3px var(--tint); background: color-mix(in srgb, var(--tint) 13%, transparent); } .geo-row.sel::before, .geo-row.sel + .row::before { display: none; }
+.geo-row .tag { color: var(--tint); font-weight: 600; }
 
 /* ---- Sélection de zone ---- */
 #zone { position: absolute; inset: 0; z-index: 8; pointer-events: none; overflow: hidden; }
@@ -629,12 +633,13 @@ async function colorsAlong({ pts, layers, z, ramp }) {
       let p = null, a = l.op;
       if (l.src === 'ele') { const e = await elevAt(lng, lat, 13); if (e !== null) p = rampColor((e - ramp.min) / (ramp.max - ramp.min || 1), ramp.colors, ramp.min); }
       else {
-        const base = SRC[l.src].from || l.src, zz = Math.min(z, SRC[base].max, l.src === 'macro' ? 12 : 15), n = 2 ** zz, X = mx(lng) * n, Y = my(lat) * n;
+        const base = SRC[l.src].from || l.src, zz = Math.min(z, SRC[base].max, l.exact ? 18 : l.src === 'macro' ? 12 : 15), n = 2 ** zz, X = mx(lng) * n, Y = my(lat) * n;
         let t = l.src === 'water' && isOffline() ? null : await withParents(base, zz, X | 0, Y | 0);
         if (!t && l.src === 'water') t = await localPlan(zz, X | 0, Y | 0);
         if (t) {
           const d = (await pixelsOf(t)).data, ix = (X % 1) * 256 | 0, iy = (Y % 1) * 256 | 0, o = (iy * 256 + ix) * 4;
           if (l.src === 'water') { if (isWater(d[o], d[o + 1], d[o + 2])) { p = [0, 100, 200]; a *= 0.8; } }
+          else if (l.exact && d[o + 3] > 200 && d[o] + d[o + 1] + d[o + 2] > 200) p = [d[o], d[o + 1], d[o + 2]];   // point touché : le pixel lui-même, sauf sur un trait noir
           else if (l.src === 'ortho' || l.src === 'esri') { if (d[o + 3]) p = [d[o], d[o + 1], d[o + 2]]; }
           else {                                                 // moyenne 5×5 en ignorant traits noirs et écritures
             let r = 0, g = 0, b = 0, k = 0;
@@ -1440,7 +1445,7 @@ const GEO = (() => {
 })();
 </script>
 <script>/* Carte Rando Pro */
-const VERSION = '40.1.0';
+const VERSION = '40.2.0';
 const $ = id => document.getElementById(id);
 const PHONE = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -1916,7 +1921,7 @@ function openSheet(name, arg) {
   if (arg === 'scale') { const t = body.querySelector('#scale-anchor'); if (t) requestAnimationFrame(() => t.scrollIntoView({ block: 'start' })); }
 }
 const refresh = name => { if (ui.sheet === name) { const s = body.scrollTop, { title, view } = SHEETS[name](ui.arg); $('sheet-title').textContent = title; const H = sheet.offsetHeight; body.replaceChildren(...[view].flat().filter(Boolean)); body.scrollTop = s; if (sheet.offsetHeight !== H && !sp.raf) { const d = detents(); if (!d.includes(sp.y)) springTo(d[d.length - 1]); } } };
-function leaveSheet() { const n = ui.sheet; ui.sheet = null; if (n === 'zone') endZone(); if (n === 'ruler' || n === 'profile') endRuler(); if (n === 'point' && pin) { pin.remove(); pin = null; } if (n === 'pdf' && pdf.url) { URL.revokeObjectURL(pdf.url); pdf.url = null; } }
+function leaveSheet() { const n = ui.sheet; ui.sheet = null; if (n === 'zone') endZone(); if (n === 'ruler' || n === 'profile') endRuler(); if (n === 'geoleg') { geo.sel = null; geo.n++; } if ((n === 'point' || n === 'geoleg') && pin) { pin.remove(); pin = null; } if (n === 'pdf' && pdf.url) { URL.revokeObjectURL(pdf.url); pdf.url = null; } }
 function closeSheet(v) {
   if (!ui.sheet) return; leaveSheet(); if (document.activeElement && sheet.contains(document.activeElement)) document.activeElement.blur();
   sheet.setAttribute('aria-hidden', 'true'); closing = closedY();
@@ -1969,7 +1974,7 @@ const SHEETS = {
     const pre = h('div', { class: 'presets' }, Object.entries(PRESETS).map(([k, p]) => h('button', { 'data-k': k, onclick: () => { applyPreset(k); refresh('layers'); } }, h('i', { style: `background:${p.bg}` }), p.name)));
     const marks = () => [...pre.children].forEach(b => b.classList.toggle('on', presetIs(b.dataset.k))); marks();
     return { title: 'Carte', view: [pre,
-      L('geo_w').on || L('geo_fr').on ? h('div', { class: 'card', style: 'margin-top:14px' }, row('Légende géologique', null, { icon: 'geo', color: '#a2845e', sub: 'Décoder β, t4-6, Fz, ou une roche', chev: 1, onclick: () => openSheet('geoleg', 'full') })) : null,
+      L('geo_w').on || L('geo_fr').on ? h('div', { class: 'card', style: 'margin-top:14px' }, row('Légende géologique', null, { icon: 'geo', color: '#a2845e', sub: 'Décoder β, t4-6, Fz, ou une roche', chev: 1, onclick: geoOpen })) : null,
       h('h3', {}, 'Relief en 3D'), h('div', { class: 'card' }, row('Vue 3D', sw(mode3d, on => { set3d(on); $('pop3d').hidden = true; }, 'Vue 3D'), { label: 1 }), h('div', { style: 'padding:6px 14px 8px;border-top:.5px solid var(--sep)' }, exagControls())),
       h('h3', { id: 'scale-anchor' }, 'Couleurs du relief calées sur'), seg([['view', 'L’écran'], ['ahead', 'Devant moi'], ['zone', 'Une zone']], S.scale, k => { if (k === 'zone') S.lock = null; setScale(k); }),
       h('p', { class: 'note' }, '« Devant moi » : le terrain des 3 prochaines minutes à votre allure.'),
@@ -1980,7 +1985,7 @@ const SHEETS = {
   tools() {
     const t = [row('Tracer et mesurer', null, { icon: 'ruler', color: 'var(--tint)', sub: 'Distance, dénivelé, coupe du relief', chev: 1, onclick: startRuler }),
       row('Cartes hors réseau', h('span', { class: 'val' }, zoneList.length ? String(zoneList.length) : ''), { icon: 'down', color: 'var(--green)', sub: 'Télécharger une zone avant de partir', chev: 1, onclick: () => openSheet('offline') }),
-      row('Légende géologique', null, { icon: 'geo', color: '#a2845e', sub: 'Décoder une notation ou une roche', chev: 1, onclick: () => openSheet('geoleg', 'full') }),
+      row('Légende géologique', null, { icon: 'geo', color: '#a2845e', sub: 'Décoder une notation ou une roche', chev: 1, onclick: geoOpen }),
       row('Importer une trace GPX', null, { icon: 'gpx', color: 'var(--red)', chev: 1, onclick: () => $('gpx-input').click() }),
       row('Exporter en PDF', null, { icon: 'pdf', color: 'var(--orange)', chev: 1, onclick: () => startZone('pdf') }),
       document.documentElement.requestFullscreen && !PHONE ? row('Plein écran', null, { icon: 'full', color: '#5856d6', onclick: () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); closeSheet(); } }) : null,
@@ -2034,7 +2039,7 @@ const SHEETS = {
     if (gps.fix) rows.push(row('À vol d’oiseau', h('span', { class: 'val' }, fmtDist(dist([gps.fix.lng, gps.fix.lat], p.ll)))));
     if (p.geo) rows.push(row(p.geo.name, null, { sub: p.geo.sub }));
     box.append(h('div', { class: 'card' }, rows));
-    if (p.geo || p.brgm) box.append(h('button', { class: 'btn alt', onclick: () => openSheet('geoleg', 'full') }, 'Légende géologique'));
+    if (p.geo || p.brgm) box.append(h('button', { class: 'btn alt', onclick: geoOpen }, 'Légende géologique'));
     if (p.brgm) box.append(h('h3', {}, 'Notice BRGM'), h('iframe', { class: 'brgm', src: p.brgm, title: 'Notice géologique BRGM' }));
     return { title: 'Ce point', view: box };
   },
@@ -2284,12 +2289,13 @@ map.on('contextmenu', e => { if (!PHONE) pointInfo([e.lngLat.lng, e.lngLat.lat])
 })();
 
 // =============== 10 bis. LÉGENDE GÉOLOGIQUE ===============
-const geo = { q: '', tab: null, units: [], key: '', busy: false };
+const geo = { q: '', tab: null, units: [], key: '', busy: false, sel: null, n: 0 };
+const geoOpen = () => { geo.tab = geo.tab || (geoOpts().france ? 'fr' : 'w'); openSheet('geoleg', geo.tab === 'w' ? undefined : 'full'); };   // onglet Monde : mi-hauteur sur téléphone, pour pouvoir toucher la carte
 const lum = c => { const n = parseInt(c.slice(1), 16); return (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11; };
 const swatch = (color, code) => h('i', { class: 'sw-geo', style: `background:${color};color:${/^#[0-9a-f]{6}$/i.test(color) && lum(color) < 120 ? '#fff' : '#111'}` }, code || '');
 const geoOpts = () => { const c = map.getCenter(); return { zoom: map.getZoom(), france: GEO.inFR(c.lng, c.lat) || inFrance([c.lng, c.lat, c.lng, c.lat]) && c.lat < 20 }; };
 function updateGeoPill() { $('geopill').hidden = !(L('geo_w').on || L('geo_fr').on); }
-$('geopill').onclick = () => openSheet('geoleg', 'full');
+$('geopill').onclick = geoOpen;
 function geoSheet() {
   const o = geoOpts(); geo.tab = geo.tab || (o.france ? 'fr' : 'w');
   const inp = h('input', { type: 'text', value: geo.q, placeholder: 'β, t4-6, Fz, calcaire…', autocapitalize: 'none', autocomplete: 'off', spellcheck: false, enterkeyhint: 'done', 'aria-label': 'Notation ou roche', oninput: () => { geo.q = inp.value; geoResults(); } }); inp.setAttribute('autocorrect', 'off');
@@ -2297,7 +2303,7 @@ function geoSheet() {
   const keys = h('div', { class: 'greek' }, 'βγαρτζξηθμ'.split('').map(k => h('button', { onclick: () => put(inp.value + k), 'aria-label': k }, k)), h('button', { onclick: () => put(''), 'aria-label': 'Effacer' }, icon('x')));
   const list = h('div', { id: 'geo-list' }), fill = () => list.replaceChildren(...(geo.tab === 'fr' ? geoFrance(put) : geoWorld()));
   fill(); setTimeout(() => { geoResults(); geoSample(); });
-  return { title: 'Légende géologique', view: [h('form', { class: 'field', onsubmit: e => { e.preventDefault(); inp.blur(); } }, icon('search'), inp), keys, h('div', { id: 'geo-res' }), h('div', { style: 'height:16px' }), seg([['fr', 'France (BRGM)'], ['w', 'Monde']], geo.tab, k => { geo.tab = k; fill(); }), list] };
+  return { title: 'Légende géologique', view: [h('form', { class: 'field', onsubmit: e => { e.preventDefault(); inp.blur(); } }, icon('search'), inp), keys, h('div', { id: 'geo-res' }), h('div', { style: 'height:16px' }), seg([['fr', 'France (BRGM)'], ['w', 'Monde']], geo.tab, k => { geo.tab = k; fill(); if (k === 'w') { const d = detents(); springTo(d[d.length - 1]); settle(d[d.length - 1]); } }), list] };
 }
 function geoResults() {
   const box = body.querySelector('#geo-res'); if (!box || ui.sheet !== 'geoleg') return;
@@ -2318,20 +2324,52 @@ function geoFrance(put) {
     h('p', { class: 'note' }, 'Étages selon la charte du BRGM (1/50 000). Les feuilles anciennes ont parfois leur propre notation : la notice de la feuille fait foi. Un exposant ou une lettre finale précise une couche locale.'),
     h('p', { class: 'note' }, h('a', { href: 'https://pedagogie.ac-toulouse.fr/svt/system/files/2021-03/L%C3%A9gende%20carte%20g%C3%A9ologique%20FR.pdf', target: '_blank', rel: 'noopener', style: 'color:var(--tint)' }, 'Légende complète de la carte au millionième (PDF)'))];
 }
+const geoId = u => { const k = GEO.rocksIn(u); return (k.length ? k.slice(0, 3).join(', ') : u.name || u.lith || 'Non précisé') + '|' + (u.name || '') + '|' + Math.round(u.b_age); };
 function geoWorld() {
-  const seen = new Map(); for (const u of geo.units) { const k = GEO.rocksIn(u), t = k.length ? k.slice(0, 3).join(', ') : u.name || u.lith || 'Non précisé', id = t + Math.round(u.b_age); if (!seen.has(id)) seen.set(id, [u.color || '#cccccc', t, GEO.ageText([+u.t_age, +u.b_age]), u.name && k.length ? u.name : '']); }
+  const seen = new Map(), put = u => { if (!seen.has(geoId(u))) seen.set(geoId(u), u); };
+  geo.units.filter(u => u.top).forEach(put);
+  const id = geo.sel && geoId(geo.sel), list = [...seen.values()].slice(0, 20);
+  if (id && !list.some(u => geoId(u) === id)) list.unshift(geo.sel);          // formation touchée mais absente du relevé
+  const line = u => {
+    const k = GEO.rocksIn(u), on = geoId(u) === id, name = k.length ? k.slice(0, 3).join(', ') : /^water$/i.test(u.name || u.lith || '') ? 'Eau' : u.name || u.lith || 'Non précisé';
+    return h('div', { class: 'row geo-row' + (on ? ' sel' : ''), ...(on ? { 'aria-current': 'true' } : {}) }, swatch(u.color || '#cccccc'), h('span', {}, on ? h('small', { class: 'tag' }, 'Point touché') : null, name, h('small', {}, GEO.ageText([+u.t_age, +u.b_age])), u.name && k.length ? h('small', {}, u.name) : null));
+  };
   const off = S.offline || !navigator.onLine;
-  return [h('h3', {}, 'Sous l’écran en ce moment'), seen.size ? h('div', { class: 'card' }, [...seen.values()].slice(0, 14).map(([c, t, a, n]) => h('div', { class: 'row geo-row' }, swatch(c), h('span', {}, t, h('small', {}, a), n ? h('small', {}, n) : null)))) : h('p', { class: 'note', style: 'margin-top:0' }, off ? 'Cette liste a besoin du réseau. Le décodage des notations fonctionne sans.' : geo.busy ? 'Lecture du secteur…' : 'Aucune donnée ici. Déplacez la carte vers la terre ferme.'),
-    h('p', { class: 'note' }, 'Relevé en quelques points de l’écran, d’après Macrostrat. Les couleurs indiquent surtout l’âge des roches.')];
+  return [h('h3', {}, 'Sous l’écran en ce moment'), h('p', { class: 'note', id: 'geo-tip', style: 'margin:0 4px 8px' }, geo.sel ? 'Touchez un autre point pour comparer.' : 'Touchez la carte : la formation correspondante sera entourée ici.'),
+    list.length ? h('div', { class: 'card' }, list.map(line)) : h('p', { class: 'note', style: 'margin-top:0' }, off ? 'Cette liste a besoin du réseau. Le décodage des notations fonctionne sans.' : geo.busy ? 'Lecture du secteur…' : 'Aucune donnée ici. Déplacez la carte vers la terre ferme.'),
+    h('p', { class: 'note' }, 'Relevé en quelques points de l’écran, d’après Macrostrat. Les couleurs indiquent surtout l’âge des roches.'), wide.matches ? null : h('div', { style: 'height:46vh' })].filter(Boolean);
 }
-// Neuf points répartis sur l'écran, relus seulement si la vue a vraiment changé
+function geoWorldDraw(goto) {
+  const l = body.querySelector('#geo-list'); if (!l || ui.sheet !== 'geoleg' || geo.tab !== 'w') return;
+  const y = body.scrollTop; l.replaceChildren(...geoWorld()); body.scrollTop = y;
+  const e = goto && l.querySelector('.sel'); if (!e) return;
+  const top = e.getBoundingClientRect().top - body.getBoundingClientRect().top + y, room = Math.min(body.clientHeight, innerHeight - body.getBoundingClientRect().top);
+  if (top < y + 10 || top + e.offsetHeight > y + room - 10) body.scrollTo({ top: Math.max(0, top - room * 0.3), behavior: reduced.matches ? 'auto' : 'smooth' });
+}
+const geoFetch = async ([lng, lat]) => { const c = new AbortController(), t = setTimeout(() => c.abort(), 9000); try { const d = await (await fetch(`https://macrostrat.org/api/v2/geologic_units/map?lat=${lat.toFixed(5)}&lng=${lng.toFixed(5)}`, { signal: c.signal })).json(); return d.success ? GEO.best(d.success.data) : []; } finally { clearTimeout(t); } };
+// Toucher la carte : Macrostrat renvoie plusieurs cartes superposées, on garde celle dont la couleur est réellement affichée
+async function geoPick(ll) {
+  if (S.offline || !navigator.onLine) return toast('Identifier un point demande du réseau.');
+  if (geo.tab !== 'w') return;
+  dropPin(ll); const me = ++geo.n, tip = body.querySelector('#geo-tip'); if (tip) tip.textContent = 'Lecture du point…';
+  try {
+    const [us, col] = await Promise.all([geoFetch(ll), ask('colors', { pts: [ll], layers: [{ src: 'macro', op: 1, exact: true }], z: Math.round(map.getZoom()) + 1, ramp: { ...range, colors: S.colors } }).catch(() => null)]);
+    if (me !== geo.n || ui.sheet !== 'geoleg') return;
+    const px = col && /^rgb/.test(col[0]) ? col[0].match(/\d+/g).map(Number) : null;
+    const gap = (u, i) => { const n = parseInt((u.color || '#cccccc').slice(1), 16); return Math.hypot((n >> 16) - px[0], (n >> 8 & 255) - px[1], (n & 255) - px[2]) + i * 5; };
+    geo.sel = us.length ? px ? us.map((u, i) => [gap(u, i), u]).sort((a, b) => a[0] - b[0])[0][1] : us[0] : null;
+    geoWorldDraw(true); if (!geo.sel) toast('Pas de donnée géologique à cet endroit.');
+  } catch (e) { if (me === geo.n) { geoWorldDraw(); toast('Macrostrat ne répond pas. Réessayez.'); } }
+}
+map.on('click', e => { if (ui.sheet === 'geoleg') geoPick([e.lngLat.lng, e.lngLat.lat]); });
+// Points répartis sur l'écran, relus seulement si la vue a vraiment changé
 async function geoSample() {
   if (S.offline || !navigator.onLine || geo.busy) return;
   const [w, s, e, n] = viewBox(), key = [w, s, e, n].map(v => v.toFixed(e - w > 1 ? 1 : 2)).join(); if (key === geo.key) return;
-  geo.key = key; geo.busy = true; const pts = []; for (const a of [.2, .5, .8]) for (const b of [.2, .5, .8]) pts.push([w + (e - w) * a, s + (n - s) * b]);
-  const all = await Promise.all(pts.map(async p => { const c = new AbortController(), t = setTimeout(() => c.abort(), 9000); try { const d = await (await fetch(`https://macrostrat.org/api/v2/geologic_units/map?lat=${p[1].toFixed(4)}&lng=${p[0].toFixed(4)}`, { signal: c.signal })).json(); return d.success ? GEO.best(d.success.data).slice(0, 2) : []; } catch (x) { return []; } finally { clearTimeout(t); } }));
+  geo.key = key; geo.busy = true; const pts = []; for (const a of wide.matches ? [.1, .28, .46, .64, .82] : [.2, .5, .8]) for (const b of [.2, .5, .8]) pts.push([w + (e - w) * a, s + (n - s) * b]);
+  const all = await Promise.all(pts.map(p => geoFetch(p).then(l => l.slice(0, 2).map((u, i) => ({ ...u, top: i === 0 }))).catch(() => [])));
   geo.units = all.flat(); geo.busy = false; if (!geo.units.length) geo.key = '';
-  if (ui.sheet === 'geoleg') { geoResults(); if (geo.tab === 'w') body.querySelector('#geo-list').replaceChildren(...geoWorld()); }
+  if (ui.sheet === 'geoleg') { geoResults(); geoWorldDraw(); }
 }
 map.on('moveend', debounce(() => { if (ui.sheet === 'geoleg') geoSample(); }, 1200));
 
